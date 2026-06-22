@@ -1,40 +1,39 @@
 import React, { useState } from "react";
 import Form from "../components/Form";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../../services/api";
 import '../../index.css';
 
 export default function UserRegister() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    confirmPassword: "",
-  });
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", password: "", confirmPassword: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords do not match!");
+      setError("Passwords do not match!");
       return;
     }
-    console.log("User Register Data:", formData);
-    alert("User registered successfully!");
-    setFormData({
-      name: "",
-      email: "",
-      phone: "",
-      password: "",
-      confirmPassword: "",
-    });
+    setLoading(true);
+    setError("");
+    try {
+      const data = await registerUser({ name: formData.name, email: formData.email, password: formData.password });
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("userInfo", JSON.stringify({ _id: data._id, name: data.name, email: data.email, role: "user" }));
+      navigate("/user/request-ride");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const fields = [
@@ -47,7 +46,6 @@ export default function UserRegister() {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
-      {/* Background Orbs */}
       <div className="orb orb-1"></div>
       <div className="orb orb-2"></div>
 
@@ -69,9 +67,17 @@ export default function UserRegister() {
         <Form
           title="User Register"
           fields={fields}
+          formData={formData}
+          onChange={handleChange}
           onSubmit={handleSubmit}
-          buttonText="Register"
+          buttonText={loading ? "Registering..." : "Register"}
+          disabled={loading}
         >
+          {error && (
+            <p style={{ color: "#ff4d6d", background: "rgba(255,77,109,0.1)", border: "1px solid rgba(255,77,109,0.3)", borderRadius: "8px", padding: "0.75rem 1rem", marginBottom: "0.5rem", fontSize: "0.9rem", textAlign: "center" }}>
+              {error}
+            </p>
+          )}
           <div style={{ marginTop: "1.5rem", textAlign: "center" }}>
             <p style={{ fontSize: "0.95rem", color: "#8a8a93" }}>
               Already have an account?{" "}

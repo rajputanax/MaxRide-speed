@@ -17,12 +17,6 @@ function App() {
    index: true,
     path: "/",
     element:  <LandingPage />,
- 
-     
-      
-     
-    
-    
   },
     { path: "/user/login", element: <UserLogin /> },
     { path: "/user/register", element: <UserRegister /> },

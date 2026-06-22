@@ -1,30 +1,35 @@
 import React, { useState } from "react";
 import Form from "../components/Form";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { loginUser } from "../../services/api";
 import '../../index.css';
 
 export default function UserLogin() {
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("User Login Data:", formData);
-    alert("Logged in successfully!");
-    setFormData({
-      email: "",
-      password: "",
-    });
+    setLoading(true);
+    setError("");
+    try {
+      const data = await loginUser({ email: formData.email, password: formData.password });
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("userInfo", JSON.stringify({ _id: data._id, name: data.name, email: data.email, role: "user" }));
+      navigate("/user/request-ride");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const fields = [
@@ -56,9 +61,17 @@ export default function UserLogin() {
         <Form
           title="User Login"
           fields={fields}
+          formData={formData}
+          onChange={handleChange}
           onSubmit={handleSubmit}
-          buttonText="Login"
+          buttonText={loading ? "Logging in..." : "Login"}
+          disabled={loading}
         >
+          {error && (
+            <p style={{ color: "#ff4d6d", background: "rgba(255,77,109,0.1)", border: "1px solid rgba(255,77,109,0.3)", borderRadius: "8px", padding: "0.75rem 1rem", marginBottom: "0.5rem", fontSize: "0.9rem", textAlign: "center" }}>
+              {error}
+            </p>
+          )}
           <div style={{ marginTop: "1.5rem", textAlign: "center", fontSize: "0.95rem" }}>
             <p style={{ color: "#8a8a93" }}>
               Don't have an account?{" "}
